@@ -29,23 +29,24 @@
   <model-viewer id="mv" src="depto_muros_completos.glb"
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
     camera-controls touch-action="pan-y" shadow-intensity="0.8" exposure="1.05"
-    camera-orbit="-30deg 55deg 16m" min-camera-orbit="auto auto 4m" max-camera-orbit="auto auto 30m"
+    camera-target="4.8m 1m -4.2m" camera-orbit="-30deg 55deg 18m" min-camera-orbit="auto auto 4m" max-camera-orbit="auto auto 30m"
     alt="Departamento típico de 2 dormitorios, escala real 1:1">
     <button slot="ar-button" id="ar">Ver en mi espacio (1:1)</button>
   </model-viewer>
   <div class="bar">
     <h1>Departamento típico · Realidad Aumentada a escala real</h1>
-    <p>Lote completo 9.60 × 9.50 m con el patio. La franja terracota marca el lado de la calle (Jr. Dos de Mayo).</p>
+    <p>Lote completo 9.60 × 9.50 m con el patio. La franja terracota marca el lado de la calle (Jr. Dos de Mayo) y el poste rojo la esquina de anclaje.</p>
     <div class="row">
       <button id="b1" class="on" type="button">Muros completos (2.80 m)</button>
       <button id="b2" type="button">Muros bajos (1.10 m)</button>
     </div>
     <ol>
-      <li>Ve al terreno o a un espacio abierto y toca <b>Ver en mi espacio</b>.</li>
-      <li>Apunta al piso y mueve el celular despacio hasta que aparezca el modelo.</li>
-      <li>Arrástralo y gíralo con dos dedos para que la franja terracota quede hacia la calle. El tamaño queda fijo en 1:1.</li>
-      <li>Camina: estarás dentro del departamento a tamaño real.</li>
+      <li>Párate en la <b>esquina izquierda del frente</b> del lote (mirando el lote desde la calle), donde irá la escalera.</li>
+      <li>Toca <b>Ver en mi espacio</b> y apunta al piso <b>a tus pies</b>, moviendo el celular despacio.</li>
+      <li>El <b>poste rojo</b> marca esa esquina: si no quedó donde estás, arrastra el modelo con un dedo hasta ponerlo ahí. Gíralo con dos dedos para que la franja terracota quede sobre la vereda.</li>
+      <li>El tamaño ya es 1:1 y no cambia. Camina hacia adelante y a la derecha: estarás dentro del departamento.</li>
     </ol>
+    <p>En interiores pequeños el modelo queda “detrás” de las paredes reales y se ve lejano: úsalo en el terreno o en un espacio abierto de unos 10 × 10 m.</p>
     <p id="noar">Este navegador no abre la RA. En iPhone ábrelo en Safari; en Android, en Chrome con «Servicios de Google Play para RA» instalado.</p>
   </div>
 </div>
