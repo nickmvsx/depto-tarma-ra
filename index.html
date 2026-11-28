@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="author" content="Nick Sanchez Correa">
-<title>Departamento 1:1 en Realidad Aumentada · Tarma</title>
+<title>Maqueta del departamento en Realidad Aumentada · Tarma</title>
 <style>
   :root{--accent:#1F4E79;--red:#C00000;--ink:#1d1b18;--card:#fffdf9;--line:#e4ddd2;--muted:#6b655c}
   *{box-sizing:border-box}
@@ -38,10 +38,14 @@
 <canvas id="view"></canvas>
 
 <div id="home">
-  <h1>Departamento típico · Realidad Aumentada 1:1</h1>
-  <p>Funciona aunque estés en una habitación: el departamento se coloca alrededor tuyo, a tamaño real, en el punto que elijas.</p>
-  <label for="spot0">¿Dónde quieres aparecer?</label>
-  <select id="spot0"></select>
+  <h1>Departamento típico · Realidad Aumentada</h1>
+  <p>Ponlo como una <b>maqueta grande sobre una mesa</b>, o entra en él a tamaño real.</p>
+  <label for="mode0">Modo</label>
+  <select id="mode0"><option value="mesa">Maqueta sobre la mesa</option><option value="real">Escala real 1:1 (alrededor tuyo)</option></select>
+  <div id="boxScale"><label for="scale0">Tamaño de la maqueta</label>
+  <select id="scale0"><option value="10">1:10 · 0.96 m de ancho</option><option value="15" selected>1:15 · 0.64 m de ancho</option><option value="20">1:20 · 0.48 m de ancho</option><option value="25">1:25 · 0.38 m de ancho</option></select></div>
+  <div id="boxSpot" style="display:none"><label for="spot0">¿Dónde quieres aparecer?</label>
+  <select id="spot0"></select></div>
   <label for="walls0">Muros</label>
   <select id="walls0"><option value="completos">Completos (2.80 m)</option><option value="bajos">Bajos (1.10 m)</option></select>
   <button class="big" id="start" disabled>Cargando modelo…</button>
@@ -54,6 +58,10 @@
   <div class="bottom">
     <div id="hint">Mira hacia donde quieres que quede el frente del ambiente y toca <b>Colocar aquí 1:1</b>. Puedes repetirlo cuando quieras.</div>
     <select id="spot"></select>
+    <div class="row" id="rowScale">
+      <button class="pill" id="smaller" type="button">− Más chica</button>
+      <button class="pill" id="bigger" type="button">Más grande +</button>
+    </div>
     <div class="row">
       <button class="pill" id="rotL" type="button">⟲ 15°</button>
       <button class="pill" id="walls" type="button">Muros bajos</button>
@@ -88,7 +96,11 @@
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 0.95));
   const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(4, 10, 6); scene.add(sun);
 
-  const root = new THREE.Group(); scene.add(root);          // grupo que se mueve/gira al colocar
+  const root = new THREE.Group(); scene.add(root);          // grupo que se mueve/gira/escala al colocar
+  const inner = new THREE.Group(); root.add(inner);         // desplaza el modelo: esquina (1:1) o centro del lote (maqueta)
+  const reticle = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.08, 40).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({color: 0xffffff})); reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
+  let mode = 'mesa', scaleDen = 15, hitSrc = null, hitPose = null;
   const models = {};
   let wallsMode = 'completos', yawExtra = 0, placed = false, placeReq = false, lastPlace = null;
 
@@ -101,7 +113,7 @@
   let pending = 2;
   for (const k of ['completos', 'bajos']) {
     loader.load(`depto_muros_${k}.glb`, g => {
-      models[k] = g.scene; root.add(g.scene);
+      models[k] = g.scene; inner.add(g.scene);
       if (--pending === 0) { show('completos'); ready(); }
     }, undefined, () => { msg.textContent = 'No se pudo cargar el modelo 3D.'; });
   }
@@ -112,7 +124,7 @@
   addEventListener('resize', resize); resize();
   function preview(now) {
     const a = (now - t0) / 9000;
-    root.position.set(-4.8, 0, 4.75); root.rotation.set(0, 0, 0);
+    inner.position.set(-4.8, 0, 4.75); root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1);
     camera.position.set(Math.sin(a) * 15, 11, Math.cos(a) * 15);
     camera.lookAt(0, 0.5, 0);
   }
@@ -129,22 +141,44 @@
   const ov = document.getElementById('ov'), where = document.getElementById('where');
   startBtn.onclick = async () => {
     try {
+      mode = mode0.value; scaleDen = +document.getElementById('scale0').value;
       const session = await navigator.xr.requestSession('immersive-ar', {
-        requiredFeatures: ['local-floor'], optionalFeatures: ['dom-overlay'], domOverlay: {root: ov}});
+        requiredFeatures: mode === 'mesa' ? ['local-floor', 'hit-test'] : ['local-floor'],
+        optionalFeatures: ['dom-overlay'], domOverlay: {root: ov}});
       spot.value = spot0.value; show(document.getElementById('walls0').value);
-      root.visible = false; placed = false; yawExtra = 0;
+      root.visible = false; placed = false; yawExtra = 0; lastPlace = null;
+      const mesa = mode === 'mesa';
+      spot.style.display = mesa ? 'none' : ''; document.getElementById('rowScale').style.display = mesa ? '' : 'none';
+      document.getElementById('place').textContent = mesa ? 'Colocar maqueta aquí' : 'Colocar aquí 1:1';
+      document.getElementById('hint').innerHTML = mesa
+        ? 'Apunta a la mesa y mueve el celular despacio hasta ver el <b>círculo blanco</b>; luego toca <b>Colocar maqueta aquí</b>.'
+        : 'Mira hacia donde quieres que quede el frente del ambiente y toca <b>Colocar aquí 1:1</b>. Puedes repetirlo cuando quieras.';
+      inner.position.set(mesa ? -4.8 : 0, 0, mesa ? 4.75 : 0);
       ov.style.display = 'block'; document.getElementById('home').style.display = 'none';
-      where.textContent = 'Toca «Colocar aquí 1:1»';
+      where.textContent = mesa ? 'Buscando la mesa…' : 'Toca «Colocar aquí 1:1»';
       await renderer.xr.setSession(session);
+      if (mesa) {
+        const vs = await session.requestReferenceSpace('viewer');
+        hitSrc = await session.requestHitTestSource({space: vs});
+      }
       session.addEventListener('end', () => {
+        hitSrc = null; hitPose = null; reticle.visible = false;
         ov.style.display = 'none'; document.getElementById('home').style.display = 'block'; root.visible = true;
       });
     } catch (e) { msg.textContent = 'No se pudo iniciar la RA: ' + (e.message || e); }
   };
   document.getElementById('exit').onclick = () => renderer.xr.getSession()?.end();
+  const mode0 = document.getElementById('mode0');
+  mode0.onchange = () => { const m = mode0.value === 'mesa';
+    document.getElementById('boxScale').style.display = m ? '' : 'none'; document.getElementById('boxSpot').style.display = m ? 'none' : ''; };
+  const DENS = [8, 10, 12, 15, 20, 25, 30, 40];
+  function setScale(d) { scaleDen = d; if (mode === 'mesa' && placed) { root.scale.setScalar(1 / d);
+    where.textContent = `Maqueta 1:${d} · ${(9.6 / d * 100).toFixed(0)} cm de ancho`; } }
+  document.getElementById('bigger').onclick = () => { const i = DENS.indexOf(scaleDen); setScale(DENS[Math.max(0, (i < 0 ? 3 : i) - 1)]); };
+  document.getElementById('smaller').onclick = () => { const i = DENS.indexOf(scaleDen); setScale(DENS[Math.min(DENS.length - 1, (i < 0 ? 3 : i) + 1)]); };
   document.getElementById('place').onclick = () => { yawExtra = 0; placeReq = true; };
-  document.getElementById('rotL').onclick = () => { yawExtra += 15; if (lastPlace) apply(lastPlace); };
-  document.getElementById('rotR').onclick = () => { yawExtra -= 15; if (lastPlace) apply(lastPlace); };
+  document.getElementById('rotL').onclick = () => { yawExtra += 15; if (lastPlace) (mode === 'mesa' ? applyMesa : apply)(lastPlace); };
+  document.getElementById('rotR').onclick = () => { yawExtra -= 15; if (lastPlace) (mode === 'mesa' ? applyMesa : apply)(lastPlace); };
   document.getElementById('walls').onclick = () => show(wallsMode === 'completos' ? 'bajos' : 'completos');
   spot.onchange = () => { if (lastPlace) { placeReq = true; } };
 
@@ -152,16 +186,44 @@
   function apply(p) {
     const s = SPOTS[+spot.value], th = THREE.MathUtils.degToRad(s[3]);
     const phi = p.heading - th + THREE.MathUtils.degToRad(yawExtra);
-    root.rotation.set(0, phi, 0);
+    root.rotation.set(0, phi, 0); root.scale.setScalar(1);
     const local = new THREE.Vector3(s[1], 0, -s[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), phi);
     root.position.set(p.x - local.x, 0, p.z - local.z);
     root.visible = true; placed = true;
     where.textContent = 'Estás en: ' + s[0] + ' · escala 1:1';
   }
 
+  // maqueta: el centro del lote va sobre el círculo; la calle mira hacia ti
+  function applyMesa(p) {
+    root.position.set(p.x, p.y, p.z);
+    root.rotation.set(0, p.heading - Math.PI / 2 + THREE.MathUtils.degToRad(yawExtra), 0);
+    root.scale.setScalar(1 / scaleDen); root.visible = true; placed = true;
+    where.textContent = `Maqueta 1:${scaleDen} · ${(9.6 / scaleDen * 100).toFixed(0)} cm de ancho`;
+  }
+
   const fwd = new THREE.Vector3();
-  renderer.setAnimationLoop((now) => {
-    if (renderer.xr.isPresenting) {
+  renderer.setAnimationLoop((now, frame) => {
+    if (renderer.xr.isPresenting && mode === 'mesa') {
+      if (frame && hitSrc) {
+        const hits = frame.getHitTestResults(hitSrc);
+        const pose = hits.length ? hits[0].getPose(renderer.xr.getReferenceSpace()) : null;
+        hitPose = pose;
+        reticle.visible = !!pose;
+        if (pose) reticle.matrix.fromArray(pose.transform.matrix);
+        if (!placed) where.textContent = pose ? 'Mesa encontrada: toca «Colocar maqueta aquí»' : 'Buscando la mesa…';
+      }
+      if (placeReq) {
+        placeReq = false;
+        if (hitPose) {
+          const xc = renderer.xr.getCamera(camera);
+          const cam = new THREE.Vector3().setFromMatrixPosition(xc.matrixWorld);
+          const t = hitPose.transform.position;
+          const heading = Math.atan2(-(t.z - cam.z), t.x - cam.x);   // dirección de la cámara hacia el punto
+          lastPlace = {x: t.x, y: t.y, z: t.z, heading};
+          applyMesa(lastPlace);
+        } else { where.textContent = 'Aún no encuentro la mesa: muévete un poco'; placed = false; }
+      }
+    } else if (renderer.xr.isPresenting) {
       if (placeReq) {
         const xc = renderer.xr.getCamera(camera);
         const pos = new THREE.Vector3().setFromMatrixPosition(xc.matrixWorld);
