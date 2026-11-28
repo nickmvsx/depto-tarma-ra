@@ -2,60 +2,180 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="author" content="Nick Sanchez Correa">
-<title>Departamento típico en Realidad Aumentada 1:1 · Tarma</title>
-<script type="module" src="https://cdnjs.cloudflare.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+<title>Departamento 1:1 en Realidad Aumentada · Tarma</title>
 <style>
-  :root{--ink:#1d1b18;--muted:#6b655c;--card:#fffdf9;--line:#e4ddd2;--accent:#1F4E79}
-  @media (prefers-color-scheme:dark){:root{--ink:#f1ece4;--muted:#b4ab9f;--card:#1f1d1a;--line:#3a352f;--accent:#7fb2e5}}
-  html,body{margin:0;height:100%;background:var(--card);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .wrap{display:flex;flex-direction:column;height:100%}
-  model-viewer{flex:1;width:100%;min-height:55vh;background:linear-gradient(#e9e4dc,#f7f4ef);--poster-color:transparent}
-  @media (prefers-color-scheme:dark){model-viewer{background:linear-gradient(#2a2723,#1a1815)}}
-  .bar{padding:12px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-  h1{font-size:16px;margin:0 0 4px}
-  p{margin:4px 0;font-size:13.5px;color:var(--muted);line-height:1.45}
-  .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
-  button,.btn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
-  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  #ar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--accent);color:#fff;border:0;padding:12px 22px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-  ol{margin:6px 0 0 18px;padding:0;font-size:13.5px;color:var(--muted);line-height:1.5}
-  #noar{display:none;color:#C00000;font-size:13px;margin-top:6px}
+  :root{--accent:#1F4E79;--red:#C00000;--ink:#1d1b18;--card:#fffdf9;--line:#e4ddd2;--muted:#6b655c}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#e9e4dc;color:var(--ink);overflow:hidden}
+  #view{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #home{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:14px 16px 18px;max-height:58vh;overflow:auto}
+  h1{font-size:17px;margin:0 0 6px}
+  p{margin:4px 0;font-size:14px;color:var(--muted);line-height:1.45}
+  label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
+  select{width:100%;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .big{width:100%;margin-top:12px;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:14px;font-size:17px;font-weight:700}
+  .big:disabled{opacity:.5}
+  #msg{color:var(--red);font-size:13px;margin-top:8px}
+  /* capa sobre la cámara (dom-overlay) */
+  #ov{display:none;position:fixed;inset:0;pointer-events:none;color:#fff}
+  #ov .top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #where{background:rgba(0,0,0,.6);padding:8px 12px;border-radius:999px;font-size:14px;font-weight:600}
+  #ov button,#ov select{pointer-events:auto}
+  .pill{background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:10px 14px;font-size:15px;font-weight:600}
+  #ov .bottom{position:absolute;left:12px;right:12px;bottom:18px;display:flex;flex-direction:column;gap:10px}
+  #ov .row{display:flex;gap:8px}
+  #ov .row>*{flex:1}
+  #place{background:var(--red);border:0;color:#fff;border-radius:14px;padding:16px;font-size:18px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+  #ov select{background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px;font-size:15px}
+  #hint{background:rgba(0,0,0,.55);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 </head>
 <body>
-<div class="wrap">
-  <model-viewer id="mv" src="depto_muros_completos.glb"
-    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
-    camera-controls touch-action="pan-y" shadow-intensity="0.8" exposure="1.05"
-    camera-target="4.8m 1m -4.2m" camera-orbit="-30deg 55deg 18m" min-camera-orbit="auto auto 4m" max-camera-orbit="auto auto 30m"
-    alt="Departamento típico de 2 dormitorios, escala real 1:1">
-    <button slot="ar-button" id="ar">Ver en mi espacio (1:1)</button>
-  </model-viewer>
-  <div class="bar">
-    <h1>Departamento típico · Realidad Aumentada a escala real</h1>
-    <p>Lote completo 9.60 × 9.50 m con el patio. La franja terracota marca el lado de la calle (Jr. Dos de Mayo) y el poste rojo la esquina de anclaje.</p>
+<canvas id="view"></canvas>
+
+<div id="home">
+  <h1>Departamento típico · Realidad Aumentada 1:1</h1>
+  <p>Funciona aunque estés en una habitación: el departamento se coloca alrededor tuyo, a tamaño real, en el punto que elijas.</p>
+  <label for="spot0">¿Dónde quieres aparecer?</label>
+  <select id="spot0"></select>
+  <label for="walls0">Muros</label>
+  <select id="walls0"><option value="completos">Completos (2.80 m)</option><option value="bajos">Bajos (1.10 m)</option></select>
+  <button class="big" id="start" disabled>Cargando modelo…</button>
+  <p id="msg"></p>
+  <p>Necesita Chrome en Android con «Servicios de Google Play para RA». En iPhone usa <a href="iphone.html">esta versión</a>.</p>
+</div>
+
+<div id="ov">
+  <div class="top"><span id="where">Apunta la cámara al piso</span><button class="pill" id="exit" type="button">Salir</button></div>
+  <div class="bottom">
+    <div id="hint">Mira hacia donde quieres que quede el frente del ambiente y toca <b>Colocar aquí 1:1</b>. Puedes repetirlo cuando quieras.</div>
+    <select id="spot"></select>
     <div class="row">
-      <button id="b1" class="on" type="button">Muros completos (2.80 m)</button>
-      <button id="b2" type="button">Muros bajos (1.10 m)</button>
+      <button class="pill" id="rotL" type="button">⟲ 15°</button>
+      <button class="pill" id="walls" type="button">Muros bajos</button>
+      <button class="pill" id="rotR" type="button">15° ⟳</button>
     </div>
-    <ol>
-      <li>Párate en la <b>esquina izquierda del frente</b> del lote (mirando el lote desde la calle), donde irá la escalera.</li>
-      <li>Toca <b>Ver en mi espacio</b> y apunta al piso <b>a tus pies</b>, moviendo el celular despacio.</li>
-      <li>El <b>poste rojo</b> marca esa esquina: si no quedó donde estás, arrastra el modelo con un dedo hasta ponerlo ahí. Gíralo con dos dedos para que la franja terracota quede sobre la vereda.</li>
-      <li>El tamaño ya es 1:1 y no cambia. Camina hacia adelante y a la derecha: estarás dentro del departamento.</li>
-    </ol>
-    <p>En interiores pequeños el modelo queda “detrás” de las paredes reales y se ve lejano: úsalo en el terreno o en un espacio abierto de unos 10 × 10 m.</p>
-    <p id="noar">Este navegador no abre la RA. En iPhone ábrelo en Safari; en Android, en Chrome con «Servicios de Google Play para RA» instalado.</p>
+    <button id="place" type="button">Colocar aquí 1:1</button>
   </div>
 </div>
+
 <script>
-  const mv = document.getElementById('mv'), b1 = document.getElementById('b1'), b2 = document.getElementById('b2');
-  function set(tag, on, off){ mv.src = `depto_${tag}.glb`; on.classList.add('on'); off.classList.remove('on'); }
-  b1.onclick = () => set('muros_completos', b1, b2);
-  b2.onclick = () => set('muros_bajos', b2, b1);
-  mv.addEventListener('load', () => { if (!mv.canActivateAR) document.getElementById('noar').style.display = 'block'; });
+{
+  // puntos del plano (m, origen en esquina frente-izquierda; y hacia el fondo) y dirección de la vista
+  const SPOTS = [
+    ["Sala", 4.5, 2.6, -90], ["Comedor", 4.3, 3.6, 90], ["Cocina", 3.3, 5.3, 180],
+    ["Dormitorio 1", 7.45, 2.85, -50], ["Dormitorio 2", 7.45, 4.55, 40], ["Baño", 6.3, 4.6, 90],
+    ["Lavandería", 6.3, 2.0, -90], ["Hall común (puerta del depto.)", 1.5, 4.15, 0],
+    ["Esquina del lote (frente izquierdo)", 0.3, 0.3, 90]
+  ];
+  const opts = SPOTS.map((s, i) => `<option value="${i}">${s[0]}</option>`).join('');
+  const spot0 = document.getElementById('spot0'), spot = document.getElementById('spot');
+  spot0.innerHTML = opts; spot.innerHTML = opts;
+  const msg = document.getElementById('msg'), startBtn = document.getElementById('start');
+
+  const canvas = document.getElementById('view');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType('local-floor');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 200);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 0.95));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(4, 10, 6); scene.add(sun);
+
+  const root = new THREE.Group(); scene.add(root);          // grupo que se mueve/gira al colocar
+  const models = {};
+  let wallsMode = 'completos', yawExtra = 0, placed = false, placeReq = false, lastPlace = null;
+
+  function show(mode) {
+    wallsMode = mode;
+    for (const k in models) models[k].visible = (k === mode);
+    document.getElementById('walls').textContent = mode === 'completos' ? 'Muros bajos' : 'Muros completos';
+  }
+  const loader = new THREE.GLTFLoader();
+  let pending = 2;
+  for (const k of ['completos', 'bajos']) {
+    loader.load(`depto_muros_${k}.glb`, g => {
+      models[k] = g.scene; root.add(g.scene);
+      if (--pending === 0) { show('completos'); ready(); }
+    }, undefined, () => { msg.textContent = 'No se pudo cargar el modelo 3D.'; });
+  }
+
+  // vista previa fuera de RA: maqueta girando
+  let t0 = performance.now();
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+  function preview(now) {
+    const a = (now - t0) / 9000;
+    root.position.set(-4.8, 0, 4.75); root.rotation.set(0, 0, 0);
+    camera.position.set(Math.sin(a) * 15, 11, Math.cos(a) * 15);
+    camera.lookAt(0, 0.5, 0);
+  }
+
+  async function ready() {
+    if (!navigator.xr || !(await navigator.xr.isSessionSupported('immersive-ar').catch(() => false))) {
+      startBtn.textContent = 'RA no disponible en este navegador';
+      msg.textContent = 'Abre este enlace en Chrome (Android) con «Servicios de Google Play para RA» instalado.';
+      return;
+    }
+    startBtn.disabled = false; startBtn.textContent = 'Entrar en RA 1:1';
+  }
+
+  const ov = document.getElementById('ov'), where = document.getElementById('where');
+  startBtn.onclick = async () => {
+    try {
+      const session = await navigator.xr.requestSession('immersive-ar', {
+        requiredFeatures: ['local-floor'], optionalFeatures: ['dom-overlay'], domOverlay: {root: ov}});
+      spot.value = spot0.value; show(document.getElementById('walls0').value);
+      root.visible = false; placed = false; yawExtra = 0;
+      ov.style.display = 'block'; document.getElementById('home').style.display = 'none';
+      where.textContent = 'Toca «Colocar aquí 1:1»';
+      await renderer.xr.setSession(session);
+      session.addEventListener('end', () => {
+        ov.style.display = 'none'; document.getElementById('home').style.display = 'block'; root.visible = true;
+      });
+    } catch (e) { msg.textContent = 'No se pudo iniciar la RA: ' + (e.message || e); }
+  };
+  document.getElementById('exit').onclick = () => renderer.xr.getSession()?.end();
+  document.getElementById('place').onclick = () => { yawExtra = 0; placeReq = true; };
+  document.getElementById('rotL').onclick = () => { yawExtra += 15; if (lastPlace) apply(lastPlace); };
+  document.getElementById('rotR').onclick = () => { yawExtra -= 15; if (lastPlace) apply(lastPlace); };
+  document.getElementById('walls').onclick = () => show(wallsMode === 'completos' ? 'bajos' : 'completos');
+  spot.onchange = () => { if (lastPlace) { placeReq = true; } };
+
+  // coloca el modelo: el punto elegido del plano queda bajo tus pies y su dirección de vista hacia donde miras
+  function apply(p) {
+    const s = SPOTS[+spot.value], th = THREE.MathUtils.degToRad(s[3]);
+    const phi = p.heading - th + THREE.MathUtils.degToRad(yawExtra);
+    root.rotation.set(0, phi, 0);
+    const local = new THREE.Vector3(s[1], 0, -s[2]).applyAxisAngle(new THREE.Vector3(0, 1, 0), phi);
+    root.position.set(p.x - local.x, 0, p.z - local.z);
+    root.visible = true; placed = true;
+    where.textContent = 'Estás en: ' + s[0] + ' · escala 1:1';
+  }
+
+  const fwd = new THREE.Vector3();
+  renderer.setAnimationLoop((now) => {
+    if (renderer.xr.isPresenting) {
+      if (placeReq) {
+        const xc = renderer.xr.getCamera(camera);
+        const pos = new THREE.Vector3().setFromMatrixPosition(xc.matrixWorld);
+        fwd.set(0, 0, -1).applyQuaternion(new THREE.Quaternion().setFromRotationMatrix(xc.matrixWorld));
+        const heading = Math.atan2(-fwd.z, fwd.x);           // ángulo horizontal (antihorario desde +x)
+        lastPlace = {x: pos.x, z: pos.z, heading};
+        apply(lastPlace); placeReq = false;
+      }
+    } else {
+      preview(now);
+    }
+    renderer.render(scene, camera);
+  });
+}
 </script>
 </body>
 </html>

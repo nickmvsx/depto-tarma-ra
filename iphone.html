@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="Nick Sanchez Correa">
+<title>Departamento típico en Realidad Aumentada 1:1 · Tarma</title>
+<script type="module" src="https://cdnjs.cloudflare.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+<style>
+  :root{--ink:#1d1b18;--muted:#6b655c;--card:#fffdf9;--line:#e4ddd2;--accent:#1F4E79}
+  @media (prefers-color-scheme:dark){:root{--ink:#f1ece4;--muted:#b4ab9f;--card:#1f1d1a;--line:#3a352f;--accent:#7fb2e5}}
+  html,body{margin:0;height:100%;background:var(--card);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{display:flex;flex-direction:column;height:100%}
+  model-viewer{flex:1;width:100%;min-height:55vh;background:linear-gradient(#e9e4dc,#f7f4ef);--poster-color:transparent}
+  @media (prefers-color-scheme:dark){model-viewer{background:linear-gradient(#2a2723,#1a1815)}}
+  .bar{padding:12px 16px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  h1{font-size:16px;margin:0 0 4px}
+  p{margin:4px 0;font-size:13.5px;color:var(--muted);line-height:1.45}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+  button,.btn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #ar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--accent);color:#fff;border:0;padding:12px 22px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  ol{margin:6px 0 0 18px;padding:0;font-size:13.5px;color:var(--muted);line-height:1.5}
+  #noar{display:none;color:#C00000;font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <model-viewer id="mv" src="depto_muros_completos.glb"
+    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+    camera-controls touch-action="pan-y" shadow-intensity="0.8" exposure="1.05"
+    camera-target="4.8m 1m -4.2m" camera-orbit="-30deg 55deg 18m" min-camera-orbit="auto auto 4m" max-camera-orbit="auto auto 30m"
+    alt="Departamento típico de 2 dormitorios, escala real 1:1">
+    <button slot="ar-button" id="ar">Ver en mi espacio (1:1)</button>
+  </model-viewer>
+  <div class="bar">
+    <h1>Departamento típico · Realidad Aumentada a escala real</h1>
+    <p>Lote completo 9.60 × 9.50 m con el patio. La franja terracota marca el lado de la calle (Jr. Dos de Mayo) y el poste rojo la esquina de anclaje.</p>
+    <div class="row">
+      <button id="b1" class="on" type="button">Muros completos (2.80 m)</button>
+      <button id="b2" type="button">Muros bajos (1.10 m)</button>
+    </div>
+    <ol>
+      <li>Párate en la <b>esquina izquierda del frente</b> del lote (mirando el lote desde la calle), donde irá la escalera.</li>
+      <li>Toca <b>Ver en mi espacio</b> y apunta al piso <b>a tus pies</b>, moviendo el celular despacio.</li>
+      <li>El <b>poste rojo</b> marca esa esquina: si no quedó donde estás, arrastra el modelo con un dedo hasta ponerlo ahí. Gíralo con dos dedos para que la franja terracota quede sobre la vereda.</li>
+      <li>El tamaño ya es 1:1 y no cambia. Camina hacia adelante y a la derecha: estarás dentro del departamento.</li>
+    </ol>
+    <p>En interiores pequeños el modelo queda “detrás” de las paredes reales y se ve lejano: úsalo en el terreno o en un espacio abierto de unos 10 × 10 m.</p>
+    <p id="noar">Este navegador no abre la RA. En iPhone ábrelo en Safari; en Android, en Chrome con «Servicios de Google Play para RA» instalado.</p>
+  </div>
+</div>
+<script>
+  const mv = document.getElementById('mv'), b1 = document.getElementById('b1'), b2 = document.getElementById('b2');
+  function set(tag, on, off){ mv.src = `depto_${tag}.glb`; on.classList.add('on'); off.classList.remove('on'); }
+  b1.onclick = () => set('muros_completos', b1, b2);
+  b2.onclick = () => set('muros_bajos', b2, b1);
+  mv.addEventListener('load', () => { if (!mv.canActivateAR) document.getElementById('noar').style.display = 'block'; });
+</script>
+</body>
+</html>
